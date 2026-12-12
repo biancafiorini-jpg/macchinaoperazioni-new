@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La macchina delle moltiplicazioni</title>
+<style>
+:root{--blue:#2878d0;--red:#df4545;--green:#24965b;--ink:#203044;--soft:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+main{max-width:1120px;margin:24px auto;padding:24px;background:white;border-radius:22px;box-shadow:0 8px 30px #1c355015}
+h1{margin:0 0 8px;font-size:clamp(25px,4vw,36px)}
+.intro{margin:0 0 20px;color:#536273;font-size:17px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+button{border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer}
+.primary{background:#1769aa;color:white}
+.stepbtn{background:#e8eef5;color:#24364a}
+.stepbtn:disabled{opacity:.45;cursor:not-allowed}
+.status{font-weight:700;color:#1769aa}
+.layout{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:20px;align-items:start}
+.panel{border:1px solid #dce4ec;border-radius:18px;padding:18px;background:#fff}
+.panel h2{font-size:21px;margin:0 0 14px}
+.operation{background:var(--soft);border-radius:16px;padding:18px}
+.vertical{width:190px;margin:0 auto;font-family:Arial,sans-serif;font-size:36px;font-weight:700;text-align:right}
+.vertical .carry{height:34px;color:var(--red);font-size:22px;letter-spacing:30px;padding-right:44px}
+.vertical .line{border-top:4px solid var(--ink);margin:7px 0}
+.vertical .answer{color:var(--green);min-height:44px}
+.note{font-size:14px;color:#5a6878;margin-top:12px;line-height:1.45}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-weight:700}
+.key{display:flex;align-items:center;gap:7px}
+.swatch{width:16px;height:16px;border-radius:4px;display:inline-block}
+.blue{background:var(--blue)}.red{background:var(--red)}.green{background:var(--green)}
+.steps{display:grid;gap:16px}
+.step{border:2px solid #e0e7ef;border-radius:16px;padding:16px}
+.step.active{border-color:#2878d0;background:#f7fbff}
+.step h3{margin:0 0 8px;font-size:20px}
+.explain{font-size:17px;line-height:1.45;margin:8px 0 12px}
+.blocks{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;min-height:44px;padding:8px;background:#f6f8fb;border-radius:12px}
+.unit{width:18px;height:18px;background:var(--blue);border-radius:4px;border:1px solid #155da8}
+.rod{width:18px;height:94px;background:var(--red);border-radius:5px;border:1px solid #b72d2d;position:relative}
+.rod:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 8px,#ffffffaa 8px 10px)}
+.flat{width:76px;height:76px;background:var(--green);border-radius:5px;border:1px solid #147a45;position:relative}
+.flat:after{content:"";position:absolute;inset:0;background:linear-gradient(to right,transparent 24%,#ffffff88 25%,transparent 26%,transparent 49%,#ffffff88 50%,transparent 51%,transparent 74%,#ffffff88 75%,transparent 76%),linear-gradient(to bottom,transparent 24%,#ffffff88 25%,transparent 26%,transparent 49%,#ffffff88 50%,transparent 51%,transparent 74%,#ffffff88 75%,transparent 76%)}
+.group-label{font-size:14px;font-weight:700;color:#4b5a6b;margin:10px 0 5px}
+.count{font-weight:700;margin-top:8px}
+.final{font-size:22px;font-weight:800;color:var(--green);margin-top:8px}
+.hidden{display:none}
+@media(max-width:760px){main{margin:0;padding:16px;border-radius:0}.layout{grid-template-columns:1fr}.vertical{font-size:32px}}
+</style>
+</head>
+<body>
+<main>
+<h1>La macchina delle moltiplicazioni</h1>
+<p class="intro">Moltiplichiamo un numero di due cifre per un numero di una cifra, osservando il cambio con i blocchi in base dieci.</p>
+<div class="top">
+<button class="primary" id="new">Nuova moltiplicazione</button>
+<button class="stepbtn" id="unitsBtn">1. Calcola le unità</button>
+<button class="stepbtn" id="tensBtn" disabled>2. Calcola le decine</button>
+<span class="status" id="status">Comincia dal prodotto delle unità.</span>
+</div>
+<div class="layout">
+<section class="panel">
+<h2>Moltiplicazione in colonna</h2>
+<div class="operation">
+<div class="vertical">
+<div class="carry" id="carryTop"></div>
+<div id="numberA">24</div>
+<div id="numberB">× 3</div>
+<div class="line"></div>
+<div class="answer" id="writtenAnswer"></div>
+</div>
+<p class="note" id="columnNote">Prima moltiplichiamo le unità. Se otteniamo almeno 10 unità, le raggruppiamo in una decina da riportare.</p>
+</div>
+<div class="legend">
+<span class="key"><i class="swatch blue"></i> Unità</span>
+<span class="key"><i class="swatch red"></i> Decine</span>
+<span class="key"><i class="swatch green"></i> Centinaia</span>
+</div>
+</section>
+<section class="steps">
+<div class="step" id="unitStep">
+<h3>Passaggio 1 – Le unità</h3>
+<div class="explain" id="unitText">Premi “Calcola le unità” per iniziare.</div>
+<div class="group-label">Blocchi ottenuti dal prodotto delle unità</div>
+<div class="blocks" id="unitBlocks"></div>
+<div class="count" id="unitCount"></div>
+<div class="group-label">Dopo il cambio: decine riportate e unità rimaste</div>
+<div class="blocks" id="unitExchanged"></div>
+<div class="count" id="unitExchangeCount"></div>
+</div>
+<div class="step" id="tensStep">
+<h3>Passaggio 2 – Le decine</h3>
+<div class="explain" id="tensText">Dopo aver calcolato le unità, vedremo le decine e aggiungeremo l'eventuale riporto.</div>
+<div class="group-label">Decine moltiplicate, più il riporto</div>
+<div class="blocks" id="tensBlocks"></div>
+<div class="count" id="tensCount"></div>
+<div class="group-label">Dopo il cambio: centinaia e decine rimaste</div>
+<div class="blocks" id="tensExchanged"></div>
+<div class="count" id="tensExchangeCount"></div>
+</div>
+<div class="step" id="resultStep">
+<h3>Il risultato</h3>
+<div class="explain" id="resultText">Completa i due passaggi per vedere il risultato.</div>
+<div class="blocks" id="finalBlocks"></div>
+<div class="final" id="finalNumber"></div>
+</div>
+</section>
+</div>
+</main>
+<script>
+let a=24,b=3,shownUnits=false,shownTens=false;
+const $=id=>document.getElementById(id);
+function addBlocks(target,count,kind){
+  const el=$(target); el.innerHTML='';
+  for(let i=0;i<count;i++){const d=document.createElement('span');d.className=kind;d.setAttribute('aria-label',kind==='unit'?'un cubetto unità':kind==='rod'?'una barra da dieci':'una piastra da cento');el.appendChild(d);}
+}
+function reset(){
+  shownUnits=false;shownTens=false;
+  $('numberA').textContent=a;$('numberB').textContent='× '+b;
+  $('carryTop').textContent='';$('writtenAnswer').textContent='';
+  $('unitsBtn').disabled=false;$('tensBtn').disabled=true;
+  $('status').textContent='Comincia dal prodotto delle unità.';
+  $('unitText').textContent='Premi “Calcola le unità” per iniziare.';
+  $('unitBlocks').innerHTML='';$('unitCount').textContent='';
+  $('unitExchanged').innerHTML='';$('unitExchangeCount').textContent='';
+  $('tensText').textContent='Dopo aver calcolato le unità, vedremo le decine e aggiungeremo l’eventuale riporto.';
+  $('tensBlocks').innerHTML='';$('tensCount').textContent='';
+  $('tensExchanged').innerHTML='';$('tensExchangeCount').textContent='';
+  $('resultText').textContent='Completa i due passaggi per vedere il risultato.';
+  $('finalBlocks').innerHTML='';$('finalNumber').textContent='';
+  ['unitStep','tensStep','resultStep'].forEach(id=>$(id).classList.remove('active'));
+  $('columnNote').textContent='Prima moltiplichiamo le unità. Se otteniamo almeno 10 unità, le raggruppiamo in una decina da riportare.';
+}
+function showUnits(){
+  if(shownUnits)return;shownUnits=true;
+  const u=a%10, product=u*b, carry=Math.floor(product/10), rest=product%10;
+  $('unitStep').classList.add('active');
+  $('unitText').textContent=`${u} × ${b} = ${product} unità.`;
+  addBlocks('unitBlocks',product,'unit');
+  $('unitCount').textContent=`Sono visibili tutti i ${product} cubetti blu.`;
+  addBlocks('unitExchanged',carry,'rod');addBlocks('unitExchanged',rest,'unit');
+  $('unitExchangeCount').textContent=carry?`${product} unità = ${carry} decine (rosse) e ${rest} unità (blu). Le ${carry} decine si riportano nella colonna delle decine.`:`Non c'è cambio: restano ${rest} unità e non si riporta nessuna decina.`;
+  $('carryTop').textContent=carry?String(carry):'';
+  $('writtenAnswer').textContent=String(rest);
+  $('tensBtn').disabled=false;
+  $('status').textContent='Ora passa alla moltiplicazione delle decine.';
+  $('columnNote').textContent=carry?`Riporto ${carry} ${carry===1?'decina':'decine'} nella colonna delle decine.`:'Nessun riporto dalle unità.';
+}
+function showTens(){
+  if(!shownUnits)showUnits();if(shownTens)return;shownTens=true;
+  const t=Math.floor(a/10),u=a%10,unitProduct=u*b,carry=Math.floor(unitProduct/10),unitRest=unitProduct%10;
+  const raw=t*b+carry, hundreds=Math.floor(raw/10), tensRest=raw%10, total=a*b;
+  $('tensStep').classList.add('active');
+  $('tensText').textContent=`${t} decine × ${b} = ${t*b} decine; aggiungiamo ${carry} ${carry===1?'decina riportata':'decine riportate'}: in tutto ${raw} decine.`;
+  addBlocks('tensBlocks',t*b,'rod');
+  // show the carried rods separately with a small visual gap
+  if(carry){const spacer=document.createElement('span');spacer.style.width='10px';$('tensBlocks').appendChild(spacer);for(let i=0;i<carry;i++){const d=document.createElement('span');d.className='rod';$('tensBlocks').appendChild(d);}}
+  $('tensCount').textContent=`Tutte le ${t*b} decine del prodotto, più le ${carry} decine riportate, sono rappresentate.`;
+  addBlocks('tensExchanged',hundreds,'flat');addBlocks('tensExchanged',tensRest,'rod');
+  $('tensExchangeCount').textContent=hundreds?`${raw} decine = ${hundreds} ${hundreds===1?'centinaio':'centinaia'} (verdi) e ${tensRest} decine (rosse).`:`Restano ${tensRest} decine rosse: non si forma un centinaio.`;
+  $('writtenAnswer').textContent=String(total);
+  $('resultStep').classList.add('active');
+  $('resultText').textContent=`Unendo i blocchi: ${hundreds} centinaia, ${tensRest} decine e ${unitRest} unità.`;
+  addBlocks('finalBlocks',hundreds,'flat');addBlocks('finalBlocks',tensRest,'rod');addBlocks('finalBlocks',unitRest,'unit');
+  $('finalNumber').textContent=`${a} × ${b} = ${total}`;
+  $('status').textContent='Moltiplicazione completata!';
+  $('tensBtn').disabled=true;
+}
+function next(){
+  a= Math.floor(Math.random()*90)+10;
+  b= Math.floor(Math.random()*8)+2;
+  reset();
+}
+$('new').addEventListener('click',next);
+$('unitsBtn').addEventListener('click',showUnits);
+$('tensBtn').addEventListener('click',showTens);
+reset();
+</script>
+</body>
+</html>
